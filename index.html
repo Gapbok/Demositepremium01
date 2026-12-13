@@ -61,43 +61,6 @@ function simulate(type){state.simulation=type;faceBtn.setAttribute('aria-pressed
 window.AURA_STATE=state;
 })();
 </script>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-const state=window.AURA_STATE,canvas=document.getElementById('webgl');let renderer,scene,camera,lock,scanner,fingerRing,glow,lightA,lightB,raf=0;
-const smooth=t=>t*t*(3-2*t),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
-function blend(a,b,t){return a+(b-a)*t}function segment(p,a,b){return smooth(clamp((p-a)/(b-a)))}
-try{
-renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:devicePixelRatio<2,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;
-scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);scene.add(new THREE.AmbientLight(0x64716b,1.8));
-lightA=new THREE.DirectionalLight(0xecf5ee,5.4);lightA.position.set(-4,5,7);scene.add(lightA);lightB=new THREE.PointLight(0xa4c9bb,95,16);lightB.position.set(3,-1,5);scene.add(lightB);
-lock=new THREE.Group();scene.add(lock);
-const graphite=new THREE.MeshPhysicalMaterial({color:0x191d1c,metalness:.88,roughness:.27,clearcoat:.8,clearcoatRoughness:.17});
-const silver=new THREE.MeshPhysicalMaterial({color:0x737d79,metalness:1,roughness:.22});
-const edge=new THREE.MeshStandardMaterial({color:0x252c29,metalness:.92,roughness:.25});
-const glass=new THREE.MeshPhysicalMaterial({color:0x080f10,metalness:.25,roughness:.12,clearcoat:1,clearcoatRoughness:.05});
-const mint=new THREE.MeshBasicMaterial({color:0x9ae2bb,transparent:true,opacity:.55,side:THREE.DoubleSide});
-function box(w,h,d,mat,x=0,y=0,z=0,r=.08){const g=new THREE.BoxGeometry(w,h,d,1,1,1);const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=true;lock.add(m);return m}
-box(1.04,3.65,.37,silver,0,0,-.045);box(.96,3.58,.42,graphite,0,0,.07);box(.77,3.14,.048,glass,0,.04,.31);
-const topLip=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.09,64),edge);topLip.rotation.x=Math.PI/2;topLip.position.set(0,1.17,.35);lock.add(topLip);
-scanner=new THREE.Mesh(new THREE.TorusGeometry(.29,.008,8,80),mint);scanner.position.set(0,1.17,.41);lock.add(scanner);
-const eye=new THREE.Mesh(new THREE.CircleGeometry(.065,48),new THREE.MeshBasicMaterial({color:0x526b60}));eye.position.set(0,1.17,.405);lock.add(eye);
-for(let i=0;i<5;i++){let a=new THREE.Mesh(new THREE.BoxGeometry(.56,.012,.016),edge);a.position.set(0,.43-i*.07,.36);lock.add(a)}
-const handleRoot=new THREE.Group();handleRoot.position.set(0,-.35,.42);lock.add(handleRoot);
-let neck=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.28,48),silver);neck.rotation.x=Math.PI/2;handleRoot.add(neck);
-let lever=new THREE.Mesh(new THREE.BoxGeometry(1.65,.17,.21),silver);lever.position.set(.72,0,.18);lever.rotation.z=-.035;handleRoot.add(lever);
-let leverTop=new THREE.Mesh(new THREE.BoxGeometry(1.49,.13,.02),graphite);leverTop.position.set(.78,.065,.295);handleRoot.add(leverTop);
-const fpbase=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.08,60),edge);fpbase.rotation.x=Math.PI/2;fpbase.position.set(0,-1.32,.38);lock.add(fpbase);
-fingerRing=new THREE.Mesh(new THREE.TorusGeometry(.255,.015,12,90),mint);fingerRing.position.set(0,-1.32,.435);lock.add(fingerRing);
-for(let i=0;i<4;i++){const curve=new THREE.Mesh(new THREE.TorusGeometry(.05+i*.042,.004,5,80,Math.PI*1.48),mint);curve.rotation.z=-.8;curve.position.set(0,-1.32,.45);lock.add(curve)}
-glow=new THREE.PointLight(0xb3ffd0,0,3);glow.position.set(0,-1.32,1);lock.add(glow);
-const dustGeo=new THREE.BufferGeometry(),dust=new Float32Array(180*3);for(let i=0;i<180;i++){dust[i*3]=(Math.sin(i*17.18)*.5)*13;dust[i*3+1]=(Math.cos(i*27.43)*.5)*9;dust[i*3+2]=-3+Math.sin(i*4.4)*2}dustGeo.setAttribute('position',new THREE.BufferAttribute(dust,3));const particles=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x8ea99a,size:.013,transparent:true,opacity:.32}));scene.add(particles);
-const poses=[{x:1.4,y:0,z:8.7,rx:.05,ry:-.33,rz:-.09},{x:-1.15,y:-.3,z:7,rx:-.08,ry:.31,rz:.02},{x:1.1,y:.25,z:7.6,rx:.06,ry:-.57,rz:-.04},{x:-.7,y:.0,z:8,rx:-.04,ry:.38,rz:.02},{x:.7,y:0,z:9.2,rx:0,ry:-.22,rz:0}];
-function poseAt(p){let i=0,t;if(p<.26){i=0;t=segment(p,0,.26)}else if(p<.51){i=1;t=segment(p,.26,.51)}else if(p<.77){i=2;t=segment(p,.51,.77)}else{i=3;t=segment(p,.77,1)};return Object.fromEntries(Object.keys(poses[i]).map(k=>[k,blend(poses[i][k],poses[i+1][k],t)]))}
-function frame(ms){raf=requestAnimationFrame(frame);let p=state.progress,pose=poseAt(p),mobile=innerWidth<900;camera.position.set(pose.x*(mobile?.45:1),pose.y+(mobile?-1.65:0),pose.z*(mobile?1.35:1));camera.lookAt(0,mobile?-.65:0,0);lock.rotation.set(pose.rx,pose.ry+(state.reduced?0:state.pointer.x*.035),pose.rz);lock.position.y=(state.reduced?0:Math.sin(ms*.00065)*.035);lightA.intensity=4.6+segment(p,.18,.42)*1.8;lightB.position.x=blend(3,-3,segment(p,.24,.8));let active=state.simulation!=='',pulse=state.reduced?1:(.68+.32*Math.sin(ms*.004));scanner.material.opacity=(active&&state.simulation==='face'?1:.28)*pulse;fingerRing.material= mint;glow.intensity=active&&state.simulation==='finger'?4*pulse:0;particles.rotation.y=state.reduced?0:ms*.000006;renderer.render(scene,camera)}
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))}addEventListener('resize',resize);
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);document.body.classList.remove('webgl-ready');state.glReady=false});canvas.addEventListener('webglcontextrestored',()=>{state.glReady=true;document.body.classList.add('webgl-ready');cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)});
-state.glReady=true;document.body.classList.add('webgl-ready');raf=requestAnimationFrame(frame);
-}catch(e){console.warn('AURA static visual fallback enabled',e);document.body.classList.remove('webgl-ready')}
-</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./aura-3d.js"></script>
 </body></html>
