@@ -28,6 +28,65 @@ footer{position:relative;z-index:5;background:#090b0a;padding:38px clamp(22px,5v
 @media(max-width:600px){.chapter.hero .chapter-copy{padding-top:45px}.chapter.facial .chapter-copy,.chapter.fingerprint .chapter-copy{padding-top:15px}.scene{opacity:1;height:35svh;min-height:255px;max-height:335px}.chapter-copy{isolation:isolate}.chapter-copy:before{content:"";position:absolute;z-index:-1;inset:-18px -12px -16px;background:linear-gradient(180deg,#090a0b 0%,#090a0b 75%,rgba(9,10,11,.96) 92%,rgba(9,10,11,0) 100%);pointer-events:none}.display{font-size:clamp(61px,18vw,88px)}.chapter-number{margin-bottom:15px}.info-head h2{font-size:50px}.header-cta{display:none}.logo{font-size:16px}.chapter.right .chapter-copy{margin:0}.spec-row{max-width:100%}.chapter{padding-top:100px}.chapter.hero .chapter-copy{padding-top:0}.chapter-number{margin-bottom:12px}.display{margin-top:22px;margin-bottom:18px}h2{margin-top:17px;margin-bottom:17px}.summary{line-height:1.63}.cta{margin-top:20px}.spec-row{margin-top:22px;padding-top:17px}.sensor-panel{margin-top:18px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto!important}*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}.reveal.pending{opacity:1;transform:none}}
 @media(max-width:900px){.scene,.scene[data-side="left"],.scene[data-side="right"]{top:auto;bottom:0;left:0;width:100%;height:38svh;min-height:255px;max-height:410px;opacity:1;transition:none;z-index:1;contain:layout paint}.chapter{position:relative;z-index:3;isolation:auto;min-height:125svh;padding-bottom:max(42svh,340px)}.chapter-copy,.chapter.right .chapter-copy{position:relative;z-index:5;background:linear-gradient(180deg,#090a0b 0%,#090a0b 92%,rgba(9,10,11,.97) 100%);padding:8px 0 20px;isolation:auto}.chapter-copy:before{display:none!important}.scene-loading{font-size:12px}.motion-toggle{z-index:80}.info-band{z-index:10}footer{z-index:10}}
+
+/* AURA V01: MOBILE FULL-VIEWPORT CINEMATIC STAGE
+   The product has its own persistent 100svh camera surface; typography lives
+   in a deliberate top editorial zone. No boxed 3D area, no opacity toggles. */
+@media(max-width:900px){
+ .scene,.scene[data-side="left"],.scene[data-side="right"]{
+   position:fixed!important;inset:0!important;top:0!important;left:0!important;
+   bottom:auto!important;width:100vw!important;height:100svh!important;
+   min-height:0!important;max-height:none!important;opacity:1!important;
+   z-index:2;overflow:hidden;contain:layout paint;transition:none!important;
+ }
+ .scene:after{background:linear-gradient(180deg,rgba(8,10,10,.48) 0%,rgba(8,10,10,.07) 38%,transparent 65%,rgba(8,10,10,.16) 100%)}
+ .chapter,.chapter.hero,.chapter.facial,.chapter.fingerprint,.chapter.final{
+   min-height:112svh!important;padding:94px 24px 90px!important;
+   align-items:flex-start;isolation:isolate;position:relative;z-index:3;
+ }
+ .chapter-copy,.chapter.right .chapter-copy{
+   width:100%!important;max-width:540px!important;margin:0!important;
+   padding:6px 0 18px!important;position:relative;z-index:5!important;
+   background:transparent!important;isolation:isolate;
+ }
+ .chapter-copy:before{
+   content:"";display:block!important;position:absolute;pointer-events:none;
+   z-index:-1;left:-24px;right:-24px;top:-30px;bottom:-20px;
+   background:linear-gradient(180deg,#090a0b 0%,rgba(9,10,11,.98) 72%,rgba(9,10,11,.70) 91%,transparent 100%);
+ }
+ .display{font-size:clamp(52px,13vw,95px);line-height:.92;margin:17px 0 15px;letter-spacing:-.078em}
+ h2{font-size:clamp(43px,10.2vw,75px);line-height:1.01;margin:15px 0 14px}
+ .chapter.hero .chapter-copy,.chapter.facial .chapter-copy,.chapter.fingerprint .chapter-copy{padding-top:5px!important}
+ .eyebrow{font-size:9px;letter-spacing:.19em;gap:9px}
+ .eyebrow:before{width:18px}
+ .summary{font-size:clamp(13px,3.4vw,16px);line-height:1.55;max-width:425px;margin:0}
+ .chapter-number{margin:0 0 9px;font-size:9px}
+ .sensor-panel{gap:8px;margin-top:17px}
+ .sensor-btn{padding:11px 13px;font-size:9px}
+ .interaction-note{font-size:10px;margin-top:7px}
+ .spec-row{margin-top:17px;padding-top:12px}
+ .spec-row b{font-size:10px}
+ .cta{margin-top:22px;padding-bottom:11px;font-size:10px}
+ .motion-toggle{bottom:calc(15px + env(safe-area-inset-bottom,0px));left:20px;z-index:60;font-size:9px;padding:9px 13px}
+ .site-header{padding:17px 23px;z-index:100}
+ .side-rail{display:none}
+ .info-band,footer{z-index:12}
+}
+@media(max-width:420px){
+ .chapter,.chapter.hero,.chapter.facial,.chapter.fingerprint,.chapter.final{padding-top:88px!important}
+ .summary{font-size:13px;line-height:1.48}
+ .display{font-size:clamp(50px,12.8vw,57px)}
+ h2{font-size:clamp(42px,10.2vw,49px)}
+ .chapter-copy:before{bottom:-14px}
+}
+@media(max-height:700px) and (max-width:900px){
+ .display{font-size:49px}
+ h2{font-size:42px}
+ .summary{font-size:12px;line-height:1.36}
+ .chapter,.chapter.hero,.chapter.facial,.chapter.fingerprint,.chapter.final{padding-top:81px!important}
+ .sensor-panel{margin-top:10px}
+}
+
 </style>
 </head>
 <body>
