@@ -203,3 +203,41 @@ test('MOBILE TOP TIER: no obsolete poster and full lock projected within stable 
   await page.screenshot({path:`test-results/mobile-full-lock-${viewport.width}x${viewport.height}.png`,animations:'disabled'});
  }
 });
+
+test('P0 PREMIUM MOBILE FULL-SCREEN: hero at first fold, significant visible product, readable editorial overlay throughout chapters',async({page})=>{
+ test.setTimeout(240000);
+ // Negative-control: this gate MUST flag a synthetic clipped / missing product.
+ const acceptable=b=>b.left>=.02&&b.right<=.98&&b.top>=.02&&b.bottom<=.98&&b.bottom-b.top>=.30;
+ expect(acceptable({left:.2,right:.8,top:-.01,bottom:.8}),'negative-control: clipped product').toBe(false);
+ expect(acceptable({left:.3,right:.7,top:.3,bottom:.4}),'negative-control: tiny hero').toBe(false);
+ const sizes=[{width:390,height:844},{width:360,height:800},{width:412,height:915},{width:768,height:1024}];
+ const chapters=['#inicio','#tecnologia','#digital','#materiais'];
+ for(const size of sizes){
+  await page.setViewportSize(size);
+  await page.goto('http://127.0.0.1:4173/');
+  await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render),{timeout:25000}).toBe('ready');
+  for(let i=0;i<chapters.length;i++){
+   await page.evaluate(id=>scrollTo({top:document.querySelector(id).offsetTop,behavior:'instant'}),chapters[i]);
+   await page.waitForTimeout(300);
+   const data=await page.evaluate(id=>{
+     const stage=document.querySelector('#productScene').getBoundingClientRect();
+     const copy=document.querySelector(id+' .chapter-copy').getBoundingClientRect();
+     const model=window.AURA_3D_INFO().productBounds;
+     const projected={left:model.left*innerWidth,right:model.right*innerWidth,top:model.top*innerHeight,bottom:model.bottom*innerHeight};
+     const canvas=document.querySelector('#webgl');
+     const textEls=[...document.querySelector(id+' .chapter-copy').querySelectorAll('h1,h2,.summary,.sensor-panel,.cta')];
+     const visibleText=textEls.filter(e=>{const r=e.getBoundingClientRect();return r.height>0&&r.top<innerHeight}).map(e=>({tag:e.tagName,top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom}));
+     return {size:{w:innerWidth,h:innerHeight},stage:{top:stage.top,left:stage.left,w:stage.width,h:stage.height},copy:{top:copy.top,bottom:copy.bottom},model,projected,visibleText,frame:window.AURA_3D_INFO().renderer.frame,webgl:canvas.dataset.render};
+   },chapters[i]);
+   console.log('PREMIUM_FIRST_FOLD',JSON.stringify({size,chapter:chapters[i],data}));
+   expect(data.stage.w/size.width,'full viewport width').toBeGreaterThan(.98);
+   expect(data.stage.h/size.height,'full viewport height').toBeGreaterThan(.98);
+   expect(acceptable(data.model),'object entirely in frame and at least 30% screen height').toBe(true);
+   const lastTextBottom=Math.max(0,...data.visibleText.map(x=>x.bottom));
+   expect(data.projected.top,'product cannot cover copy content in first fold').toBeGreaterThan(lastTextBottom-18);
+   expect(data.visibleText.length,'chapter title/description visible').toBeGreaterThanOrEqual(2);
+   if(i===0)expect(data.projected.bottom-data.projected.top,'hero product visually substantive').toBeGreaterThan(size.height*.32);
+   await page.screenshot({path:`test-results/premium-firstfold-${size.width}x${size.height}-c${i+1}.png`,animations:'disabled'});
+  }
+ }
+});
