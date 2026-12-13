@@ -86,7 +86,7 @@ test('REGRESSION: cinematic camera visibly changes across chapters and reverses'
 });
 
 test('VISUAL GATE: safe-zone text never intersects rendered product viewport across desktop and mobile',async({page})=>{
- test.setTimeout(180000);
+ test.setTimeout(300000);
  const viewports=[{width:1440,height:900},{width:1322,height:695},{width:768,height:1024},{width:390,height:844}];
  const chapters=['#inicio','#tecnologia','#digital','#materiais'];
  for(const viewport of viewports){
@@ -113,6 +113,18 @@ test('VISUAL GATE: safe-zone text never intersects rendered product viewport acr
    expect(geometry.webgl,'WebGL remains active during chapter changes').toBe(true);
    if(geometry.opacity>.05)expect(geometry.intersection,'3D visual window must not overlap chapter copy').toBeLessThan(1);
    await page.screenshot({path:`test-results/visual-${viewport.width}x${viewport.height}-chapter-${i+1}.png`,animations:'disabled'});
+   if(viewport.width<=768){
+    await page.evaluate(id=>window.scrollTo({top:document.querySelector(id).offsetTop,behavior:'instant'}),chapters[i]);
+    await page.waitForTimeout(550);
+    const entry=await page.evaluate(()=>{
+     const el=document.querySelector('#productScene'),r=el.getBoundingClientRect();
+     return {height:r.height,opacity:+getComputedStyle(el).opacity};
+    });
+    console.log('AURA_MOBILE_ENTRY',JSON.stringify({viewport,chapter:chapters[i],entry}));
+    expect(entry.height,'product should receive useful mobile height at chapter entry').toBeGreaterThan(150);
+    expect(entry.opacity,'product should be visible when entering mobile chapter').toBeGreaterThan(.5);
+    await page.screenshot({path:`test-results/entry-${viewport.width}x${viewport.height}-chapter-${i+1}.png`,animations:'disabled'});
+   }
   }
  }
 });
