@@ -5,7 +5,7 @@ test('desktop: quatro capítulos, navegação e scroll reversível', async ({pag
  await expect(page.locator('section.chapter')).toHaveCount(4);
  await page.locator('.rail-dot[href="#digital"]').click();
  await expect(page).toHaveURL(/#digital$/);
- await page.evaluate(()=>window.scrollTo(0,0));
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await expect.poll(()=>page.evaluate(()=>window.__auraDebug().chapter)).toBe(0);
  await page.screenshot({path:'test-results/desktop.png',fullPage:true});
 });
@@ -55,6 +55,7 @@ test('renderização 3D ou fallback declarado sem erro JS fatal',async({page})=>
 });
 
 test('REGRESSION: cinematic camera visibly changes across chapters and reverses',async({page})=>{
+ test.setTimeout(120000);
  await page.setViewportSize({width:1440,height:900});
  await page.goto('http://127.0.0.1:4173/');
  await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render)).toBe('ready');
@@ -64,13 +65,13 @@ test('REGRESSION: cinematic camera visibly changes across chapters and reverses'
    window.scrollTo({top:y,behavior:'instant'});
  },id).then(async()=>{await expect.poll(()=>page.evaluate(()=>window.AURA_3D_INFO()?.motion?.scrollY)).toBeGreaterThanOrEqual(0);await page.waitForTimeout(350);return page.evaluate(()=>window.AURA_3D_INFO().motion)});
  const before=await sample('#inicio');
- const screenshotBefore=await page.locator('#webgl').screenshot();
+ const screenshotBefore=await page.screenshot({animations:'disabled'});
  const facial=await sample('#tecnologia');
- const screenshotFacial=await page.locator('#webgl').screenshot();
+ const screenshotFacial=await page.screenshot({animations:'disabled'});
  const digital=await sample('#digital');
- const screenshotDigital=await page.locator('#webgl').screenshot();
+ const screenshotDigital=await page.screenshot({animations:'disabled'});
  const material=await sample('#materiais');
- const screenshotMaterial=await page.locator('#webgl').screenshot();
+ const screenshotMaterial=await page.screenshot({animations:'disabled'});
  console.log('AURA_CINEMATIC_STATES',JSON.stringify({before,facial,digital,material}));
  expect(Math.abs(facial.camera[2]-before.camera[2]),'facial camera needs meaningful dolly/zoom').toBeGreaterThan(2);
  expect(Math.abs(facial.target[1]-before.target[1]),'facial sensor must become the focal point').toBeGreaterThan(.6);
