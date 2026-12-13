@@ -111,7 +111,17 @@ test('VISUAL GATE: safe-zone text never intersects rendered product viewport acr
    console.log('AURA_VISUAL_SAFE_ZONE',JSON.stringify({viewport,chapter:chapters[i],geometry}));
    expect(geometry.clipped,'text horizontally clipped by viewport').toEqual([]);
    expect(geometry.webgl,'WebGL remains active during chapter changes').toBe(true);
-   if(geometry.opacity>.05)expect(geometry.intersection,'3D visual window must not overlap chapter copy').toBeLessThan(1);
+   if(viewport.width>900&&geometry.opacity>.05)expect(geometry.intersection,'desktop 3D stage must not overlap copy').toBeLessThan(1);
+   if(viewport.width<=900){
+     const coverage=await page.evaluate(()=>{
+       const copy=document.querySelectorAll('.chapter-copy')[window.__auraDebug().chapter];
+       const scene=document.querySelector('#productScene');
+       return {stable:getComputedStyle(scene).transitionDuration==='0s',opaque:scene.style.opacity===''&&scene.style.height===''&&scene.style.top==='',textLayer:parseInt(getComputedStyle(copy).zIndex,10)>parseInt(getComputedStyle(scene).zIndex,10)};
+     });
+     expect(coverage.stable,'mobile scene must not transition size or visibility').toBe(true);
+     expect(coverage.opaque,'mobile product stage must not be hidden/reflowed by scroll').toBe(true);
+     expect(coverage.textLayer,'text remains visually above the mobile product stage').toBe(true);
+   }
    await page.screenshot({path:`test-results/visual-${viewport.width}x${viewport.height}-chapter-${i+1}.png`,animations:'disabled'});
    if(viewport.width<=768){
     await page.evaluate(id=>window.scrollTo({top:document.querySelector(id).offsetTop,behavior:'instant'}),chapters[i]);
@@ -127,4 +137,26 @@ test('VISUAL GATE: safe-zone text never intersects rendered product viewport acr
    }
   }
  }
+});
+
+test('ANDROID REGRESSION: 3D surface size and visibility remain stable throughout mobile scrolling',async({page})=>{
+ test.setTimeout(120000);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:4173/');
+ await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render),{timeout:20000}).toBe('ready');
+ const snapshots=[];
+ for(const y of [0,120,240,400,620,900,1210,1600,1900,2300,2600,3000,3700,4200,3700,3000,1900,600,0]){
+   await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y);
+   await page.waitForTimeout(110);
+   const state=await page.evaluate(()=>{
+     const el=document.querySelector('#productScene'),r=el.getBoundingClientRect(),info=window.AURA_3D_INFO();
+     return {w:Math.round(r.width),h:Math.round(r.height),opacity:getComputedStyle(el).opacity,display:getComputedStyle(el).display,render:document.querySelector('#webgl').dataset.render,buffer:info.surface,frame:info.renderer.frame};
+   });
+   snapshots.push(state);
+ }
+ console.log('AURA_MOBILE_SCROLL_STABILITY',JSON.stringify(snapshots));
+ expect(new Set(snapshots.map(x=>x.w+':'+x.h)).size,'mobile CSS scene size cannot change per scroll').toBe(1);
+ expect(new Set(snapshots.map(x=>x.buffer.width+':'+x.buffer.height)).size,'GPU render surface must not be reallocated during scroll').toBe(1);
+ expect(snapshots.every(x=>x.opacity==='1'&&x.render==='ready'&&x.display!=='none'),'scene must never flash off').toBe(true);
+ expect(snapshots.at(-1).frame,'3D must keep rendering').toBeGreaterThan(snapshots[0].frame);
 });
