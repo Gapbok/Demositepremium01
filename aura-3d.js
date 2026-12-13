@@ -66,6 +66,8 @@ const materials={
   ir:own(new THREE.MeshBasicMaterial({color:0x334b45})),
   text:own(new THREE.MeshBasicMaterial({map:labelTexture(),transparent:true,opacity:.76,depthWrite:false}))
 };
+const faceIndicator=own(materials.light.clone());
+const fingerIndicator=own(materials.light.clone());
 const poses=[
   {x:1.30,y:.08,z:8.2,rx:.04,ry:-.42,rz:-.07},
   {x:-1.15,y:-.12,z:7.1,rx:-.065,ry:.38,rz:.02},
@@ -119,7 +121,7 @@ try{
   cylinder(.287,.025,materials.dark,0,1.18,.461);
   cylinder(.252,.019,materials.lens,0,1.18,.48);
   ring(.257,.007,materials.satin,0,1.18,.497);
-  faceRing=ring(.262,.011,materials.light,0,1.18,.508);
+  faceRing=ring(.262,.011,faceIndicator,0,1.18,.508);
   cylinder(.066,.013,materials.satin,0,1.18,.502);
   cylinder(.052,.014,materials.lens,0,1.18,.517);
   cylinder(.019,.004,materials.darkLine,0,1.18,.527);
@@ -145,7 +147,7 @@ try{
   const fingerprint=new THREE.Group();fingerprint.position.set(1.36,.042,.425);handle.add(fingerprint);
   roundBox(.31,.17,.026,.045,materials.dark,0,0,0,fingerprint,5);
   roundBox(.264,.133,.006,.038,materials.glass,0,0,.019,fingerprint,4);
-  fingerprintRing=ring(.055,.005,materials.light,0,0,.031,fingerprint);
+  fingerprintRing=ring(.055,.005,fingerIndicator,0,0,.031,fingerprint);
   fingerprintRing.scale.set(1.55,.85,1);
   for(let i=0;i<3;i++){const t=ring(.027+i*.013,.0028,materials.satin,0,0,.036+i*.001,fingerprint);t.scale.set(1.45,.77,1)}
   // Lower tactile emergency keyway with milled ring and engraved mark.
