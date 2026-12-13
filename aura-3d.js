@@ -6,6 +6,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const state = window.AURA_STATE;
 const canvas = document.getElementById('webgl');
+const sceneViewport = document.getElementById('productScene');
+const sceneDimensions=()=>({width:Math.max(1,sceneViewport.clientWidth),height:Math.max(1,sceneViewport.clientHeight)});
 const reducedDevice = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -96,7 +98,7 @@ function poseAt(scrollY){
 try{
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:devicePixelRatio<1.5,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
-  renderer.setSize(innerWidth,innerHeight);
+  renderer.setSize(sceneDimensions().width,sceneDimensions().height);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.3;
@@ -104,7 +106,7 @@ try{
   const environment=own(new RoomEnvironment());
   const envTarget=own(pmrem.fromScene(environment,.035));
   scene.environment=envTarget.texture;
-  camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);
+  camera=new THREE.PerspectiveCamera(34,sceneDimensions().width/sceneDimensions().height,.1,100);
   scene.add(new THREE.AmbientLight(0x9aa69f,1.15));
   const key=new THREE.DirectionalLight(0xf8f6ed,4.4);key.position.set(-3.5,6.5,6.5);scene.add(key);
   const strip=new THREE.DirectionalLight(0xc5ded7,3.25);strip.position.set(5,2,1.8);scene.add(strip);
@@ -203,8 +205,8 @@ try{
     renderer.render(scene,camera);
     if(renderCount++===1){state.glReady=true;document.body.classList.add('webgl-ready');canvas.dataset.render='ready'}
   }
-  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight)}
-  addEventListener('resize',resize);
+  function resize(){const {width,height}=sceneDimensions();camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(width,height)}
+  addEventListener('resize',resize);new ResizeObserver(()=>{if(sceneViewport.clientWidth>0&&sceneViewport.clientHeight>0)resize()}).observe(sceneViewport);
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(rAF);state.glReady=false;canvas.dataset.render='context-lost';document.body.classList.remove('webgl-ready')});
   canvas.addEventListener('webglcontextrestored',()=>{state.glReady=false;renderCount=0;rAF=requestAnimationFrame(frame)});
   window.AURA_3D_INFO=()=>({meshCount:lock.children.length,renderer:renderer.info.render,webgl:state.glReady,motion:lastPose,storyStops:storyStops()});
