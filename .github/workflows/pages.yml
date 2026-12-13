@@ -23,7 +23,7 @@ jobs:
       - name: Stage static website
         run: |
           mkdir -p _site
-          cp index.html _site/index.html
+          cp index.html aura-3d.js _site/\n          test -s _site/aura-3d.js\n          grep -q 'aura-3d.js' _site/index.html
           touch _site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
