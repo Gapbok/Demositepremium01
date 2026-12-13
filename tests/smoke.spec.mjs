@@ -7,6 +7,7 @@ test('desktop: quatro capítulos, navegação e scroll reversível', async ({pag
  await expect(page.locator('section.chapter')).toHaveCount(4);
  await page.locator('.rail-dot[href="#digital"]').click();
  await expect(page).toHaveURL(/#digital$/);
+ await expect.poll(()=>page.evaluate(()=>Math.abs(scrollY-document.querySelector('#digital').offsetTop)),{timeout:15000}).toBeLessThan(8); // Wait for the native smooth anchor navigation to actually settle before reversing.
  await page.evaluate(()=>{history.replaceState(null,'',location.pathname);window.scrollTo({top:0,behavior:'instant'});});
  await expect.poll(()=>page.evaluate(()=>window.__auraDebug().chapter)).toBe(0);
  await page.screenshot({path:'test-results/desktop.png',fullPage:true});
