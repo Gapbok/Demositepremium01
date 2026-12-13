@@ -199,8 +199,8 @@ try{
       const mobileAngle=lerp(-.45,.70,interval(y,storyStops()[0],storyStops()[3]));
       const mobileDolly=16.4+.35*Math.sin(Math.PI*interval(y,storyStops()[0],storyStops()[3]));
       const mobilePan=state.reduced?0:state.pointer.x*.012;
-      camera.position.set(.45,1.70,mobileDolly);
-      camera.lookAt(0,1.70,0);
+      camera.position.set(.45,2.06,mobileDolly);
+      camera.lookAt(0,2.06,0);
       lock.rotation.set(.045,mobileAngle+mobilePan,-.025);
     }else{
       camera.position.set(pos.x,pos.y,pos.z);
