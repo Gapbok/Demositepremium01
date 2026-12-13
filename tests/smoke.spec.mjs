@@ -84,3 +84,35 @@ test('REGRESSION: cinematic camera visibly changes across chapters and reverses'
  expect(Math.abs(reversed.camera[2]-before.camera[2]),'reversibility: return to hero camera').toBeLessThan(.05);
  await page.screenshot({path:'test-results/cinematic-reversed.png'});
 });
+
+test('VISUAL GATE: safe-zone text never intersects rendered product viewport across desktop and mobile',async({page})=>{
+ test.setTimeout(180000);
+ const viewports=[{width:1440,height:900},{width:1322,height:695},{width:768,height:1024},{width:390,height:844}];
+ const chapters=['#inicio','#tecnologia','#digital','#materiais'];
+ for(const viewport of viewports){
+  await page.setViewportSize(viewport);
+  await page.goto('http://127.0.0.1:4173/');
+  await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render),{timeout:20000}).toBe('ready');
+  for(let i=0;i<chapters.length;i++){
+   await page.evaluate(id=>{
+     const el=document.querySelector(id);
+     window.scrollTo({top:el.offsetTop+Math.min(320,el.offsetHeight*.20),behavior:'instant'});
+   },chapters[i]);
+   await expect.poll(()=>page.evaluate(()=>window.__auraDebug().chapter)).toBe(i);
+   await page.waitForTimeout(680);
+   const geometry=await page.evaluate(()=>{
+     const scene=document.querySelector('#productScene'),copy=document.querySelectorAll('.chapter-copy')[window.__auraDebug().chapter];
+     const a=scene.getBoundingClientRect(),b=copy.getBoundingClientRect(),opacity=+getComputedStyle(scene).opacity;
+     const intersection=Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+     const text=[...copy.querySelectorAll('h1,h2,p,button,a')].filter(el=>{const r=el.getBoundingClientRect();return r.height>0});
+     const clipped=text.filter(el=>{const r=el.getBoundingClientRect();return r.left<0||r.right>innerWidth+1});
+     return {scene:[a.left,a.top,a.right,a.bottom],copy:[b.left,b.top,b.right,b.bottom],intersection,opacity,clipped:clipped.map(x=>x.tagName),webgl:window.AURA_3D_INFO()?.webgl};
+   });
+   console.log('AURA_VISUAL_SAFE_ZONE',JSON.stringify({viewport,chapter:chapters[i],geometry}));
+   expect(geometry.clipped,'text horizontally clipped by viewport').toEqual([]);
+   expect(geometry.webgl,'WebGL remains active during chapter changes').toBe(true);
+   if(geometry.opacity>.05)expect(geometry.intersection,'3D visual window must not overlap chapter copy').toBeLessThan(1);
+   await page.screenshot({path:`test-results/visual-${viewport.width}x${viewport.height}-chapter-${i+1}.png`,animations:'disabled'});
+  }
+ }
+});
