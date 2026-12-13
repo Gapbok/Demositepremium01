@@ -68,16 +68,31 @@ const materials={
 };
 const faceIndicator=own(materials.light.clone());
 const fingerIndicator=own(materials.light.clone());
-const poses=[
-  {x:1.30,y:.08,z:8.2,rx:.04,ry:-.42,rz:-.07},
-  {x:-1.15,y:-.12,z:7.1,rx:-.065,ry:.38,rz:.02},
-  {x:1.07,y:.13,z:7.1,rx:.05,ry:-.52,rz:-.025},
-  {x:-.9,y:.08,z:7.7,rx:-.035,ry:.35,rz:.025},
-  {x:.68,y:.08,z:8.65,rx:0,ry:-.25,rz:0}
+// Cinematic story positions are tied to real chapter DOM geometry, not generic 0..1 page percent.
+// Focus shifts must be conspicuous: full product -> facial macro -> reader macro -> edge/material macro -> hero return.
+const chapters=[...document.querySelectorAll('[data-chapter]')];
+const shots=[
+  {x:1.0,y:.35,z:7.6,tx:0,ty:0,tz:0,rx:.04,ry:-.36,rz:-.06},
+  {x:.52,y:1.35,z:3.55,tx:0,ty:1.05,tz:0,rx:-.08,ry:.12,rz:0},
+  {x:1.9,y:-.64,z:3.75,tx:.78,ty:-.47,tz:0,rx:.08,ry:-.23,rz:-.045},
+  {x:2.8,y:.05,z:4.6,tx:0,ty:-.16,tz:0,rx:.04,ry:-1.04,rz:.05},
+  {x:.75,y:.15,z:7.65,tx:0,ty:0,tz:0,rx:.02,ry:-.28,rz:0}
 ];
-function poseAt(p){let i=0,t=0;if(p<.26){i=0;t=interval(p,0,.26)}else if(p<.51){i=1;t=interval(p,.26,.51)}else if(p<.77){i=2;t=interval(p,.51,.77)}else{i=3;t=interval(p,.77,1)}
-  const a=poses[i],b=poses[i+1],out={};for(const k of Object.keys(a))out[k]=lerp(a[k],b[k],t);return out;
+function storyStops(){
+  // Real offsets are re-evaluated after font loading and resize.
+  const b=chapters.map(el=>el.offsetTop);
+  const height=chapters[3]?.offsetHeight||innerHeight;
+  return [0,b[1]+innerHeight*.12,b[2]+innerHeight*.12,b[3]+innerHeight*.12,b[3]+height*.75];
 }
+function poseAt(scrollY){
+  const stops=storyStops();
+  let i=stops.length-2;
+  for(let n=0;n<stops.length-1;n++)if(scrollY<=stops[n+1]){i=n;break}
+  const t=interval(scrollY,stops[i],stops[i+1]),a=shots[i],b=shots[i+1],out={};
+  for(const k of Object.keys(a))out[k]=lerp(a[k],b[k],t);
+  return {...out,shot:i,localT:t};
+}
+
 try{
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:devicePixelRatio<1.5,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
@@ -165,23 +180,26 @@ try{
   for(let i=0;i<90;i++){d[3*i]=Math.sin(i*12.75)*6;d[3*i+1]=Math.cos(i*23.31)*4.5;d[3*i+2]=-3+Math.sin(i*3.12)*1.7}
   const dust=own(new THREE.BufferGeometry());dust.setAttribute('position',new THREE.BufferAttribute(d,3));
   const points=new THREE.Points(dust,own(new THREE.PointsMaterial({color:0x91a99a,size:.014,opacity:.23,transparent:true})));scene.add(points);
-  let renderCount=0;
+  let renderCount=0,lastPose=null;
   function frame(ms){
     rAF=requestAnimationFrame(frame);
     if(document.hidden)return;
-    const p=state.progress,pos=poseAt(p),mobile=innerWidth<900;
-    camera.position.set(pos.x*(mobile?.44:1),pos.y+(mobile?-1.42:0),pos.z*(mobile?1.33:1));
-    camera.lookAt(0,mobile?-.52:0,0);
-    lock.rotation.set(pos.rx,pos.ry+(state.reduced?0:state.pointer.x*.028),pos.rz);
-    lock.position.y=state.reduced?0:Math.sin(ms*.00062)*.024;
-    let pulse=state.reduced?1:(.72+.28*Math.sin(ms*.004));
-    faceRing.material.opacity=state.simulation==='face'?.88*pulse:.32;
-    fingerprintRing.material.opacity=state.simulation==='finger'?.92*pulse:.32;
+    const y=Math.max(0,window.scrollY),p=state.progress,pos=poseAt(y),mobile=innerWidth<900;
+    const mobileZoom=mobile?1.35:1;
+    // Camera and target MOVE together to the actual illustrated sensor.
+    camera.position.set(pos.x*(mobile?.75:1),pos.y+(mobile?-.22:0),pos.z*mobileZoom);
+    camera.lookAt(pos.tx*(mobile?.8:1),pos.ty+(mobile?-.12:0),pos.tz);
+    lock.rotation.set(pos.rx,pos.ry+(state.reduced?0:state.pointer.x*.022),pos.rz);
+    lock.position.y=state.reduced?0:Math.sin(ms*.00062)*.02;
+    const pulse=state.reduced?1:(.72+.28*Math.sin(ms*.004));
+    faceRing.material.opacity=state.simulation==='face'?.9*pulse:.33;
+    fingerprintRing.material.opacity=state.simulation==='finger'?.92*pulse:.33;
     faceBeacon.intensity=state.simulation==='face'?1.2*pulse:0;
     fingerBeacon.intensity=state.simulation==='finger'?2.1*pulse:0;
-    key.intensity=4.15+interval(p,.17,.51)*1.15;
-    strip.position.x=lerp(4,-4,interval(p,.20,.82));
+    key.intensity=4.15+interval(y,storyStops()[0],storyStops()[2])*1.15;
+    strip.position.x=lerp(4,-4,interval(y,storyStops()[1],storyStops()[3]));
     points.rotation.y=state.reduced?0:ms*.000004;
+    lastPose={scrollY:y,shot:pos.shot,localT:pos.localT,camera:camera.position.toArray(),target:[pos.tx,pos.ty,pos.tz],rotation:lock.rotation.toArray().slice(0,3)};
     renderer.render(scene,camera);
     if(renderCount++===1){state.glReady=true;document.body.classList.add('webgl-ready');canvas.dataset.render='ready'}
   }
@@ -189,7 +207,7 @@ try{
   addEventListener('resize',resize);
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(rAF);state.glReady=false;canvas.dataset.render='context-lost';document.body.classList.remove('webgl-ready')});
   canvas.addEventListener('webglcontextrestored',()=>{state.glReady=false;renderCount=0;rAF=requestAnimationFrame(frame)});
-  window.AURA_3D_INFO=()=>({meshCount:lock.children.length,renderer:renderer.info.render,webgl:state.glReady});
+  window.AURA_3D_INFO=()=>({meshCount:lock.children.length,renderer:renderer.info.render,webgl:state.glReady,motion:lastPose,storyStops:storyStops()});
   rAF=requestAnimationFrame(frame);
 }catch(error){
   state.glReady=false;canvas.dataset.render='fallback';document.body.classList.remove('webgl-ready');
