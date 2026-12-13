@@ -189,11 +189,19 @@ try{
     if(innerWidth<=900&&ms-lastMobileFrame<30)return;
     if(innerWidth<=900)lastMobileFrame=ms;
     const y=Math.max(0,window.scrollY),p=state.progress,pos=poseAt(y),mobile=innerWidth<900;
-    const mobileZoom=mobile?1.35:1;
-    // Camera and target MOVE together to the actual illustrated sensor.
-    camera.position.set(pos.x*(mobile?.75:1),pos.y+(mobile?-.22:0),pos.z*mobileZoom);
-    camera.lookAt(pos.tx*(mobile?.8:1),pos.ty+(mobile?-.12:0),pos.tz);
-    lock.rotation.set(pos.rx,pos.ry+(state.reduced?0:state.pointer.x*.022),pos.rz);
+    // Desktop: close-up, product-detail cinematography. Mobile: full-object stage.
+    // Never use a desktop macro camera within a ~300px-high mobile canvas;
+    // otherwise the lock is physically clipped by the WebGL viewport at transitions.
+    if(mobile){
+      const mobileAngle=lerp(-.32,.58,interval(y,storyStops()[0],storyStops()[3]));
+      camera.position.set(.7,.12,10.5);
+      camera.lookAt(0,0,0);
+      lock.rotation.set(.035,mobileAngle+(state.reduced?0:state.pointer.x*.015),-.025);
+    }else{
+      camera.position.set(pos.x,pos.y,pos.z);
+      camera.lookAt(pos.tx,pos.ty,pos.tz);
+      lock.rotation.set(pos.rx,pos.ry+(state.reduced?0:state.pointer.x*.022),pos.rz);
+    }
     lock.position.y=state.reduced?0:Math.sin(ms*.00062)*.02;
     const pulse=state.reduced?1:(.72+.28*Math.sin(ms*.004));
     faceRing.material.opacity=state.simulation==='face'?.9*pulse:.33;
@@ -205,7 +213,7 @@ try{
     points.rotation.y=state.reduced?0:ms*.000004;
     lastPose={scrollY:y,shot:pos.shot,localT:pos.localT,camera:camera.position.toArray(),target:[pos.tx,pos.ty,pos.tz],rotation:lock.rotation.toArray().slice(0,3)};
     renderer.render(scene,camera);
-    if(renderCount++===1){state.glReady=true;document.body.classList.add('webgl-ready');canvas.dataset.render='ready'}
+    if(renderCount++===1){state.glReady=true;document.body.classList.remove('webgl-unavailable');document.body.classList.add('webgl-ready');canvas.dataset.render='ready'}
   }
   let lastSurfaceSize='';
   function resize(){
@@ -218,11 +226,23 @@ try{
     renderer.setPixelRatio(ratio);renderer.setSize(width,height);
   }
   addEventListener('resize',resize);new ResizeObserver(()=>{if(sceneViewport.clientWidth>0&&sceneViewport.clientHeight>0)resize()}).observe(sceneViewport);
-  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(rAF);state.glReady=false;canvas.dataset.render='context-lost';document.body.classList.remove('webgl-ready')});
+  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(rAF);state.glReady=false;canvas.dataset.render='context-lost';document.body.classList.remove('webgl-ready');document.body.classList.add('webgl-unavailable')});
   canvas.addEventListener('webglcontextrestored',()=>{state.glReady=false;renderCount=0;rAF=requestAnimationFrame(frame)});
-  window.AURA_3D_INFO=()=>({meshCount:lock.children.length,renderer:renderer.info.render,webgl:state.glReady,motion:lastPose,storyStops:storyStops(),surface:{width:renderer.domElement.width,height:renderer.domElement.height}});
+  function projectedLockBounds(){
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(lock),mn=bounds.min,mx=bounds.max;
+    const values=[];
+    for(const x of [mn.x,mx.x])for(const y of [mn.y,mx.y])for(const z of [mn.z,mx.z]){
+      const v=new THREE.Vector3(x,y,z).project(camera);values.push(v);
+    }
+    const x1=Math.min(...values.map(v=>v.x)),x2=Math.max(...values.map(v=>v.x));
+    const y1=Math.min(...values.map(v=>v.y)),y2=Math.max(...values.map(v=>v.y));
+    return {left:(x1+1)/2,right:(x2+1)/2,top:(1-y2)/2,bottom:(1-y1)/2};
+  }
+  window.AURA_3D_INFO=()=>({meshCount:lock.children.length,renderer:renderer.info.render,webgl:state.glReady,motion:lastPose,storyStops:storyStops(),surface:{width:renderer.domElement.width,height:renderer.domElement.height},productBounds:projectedLockBounds()});
   rAF=requestAnimationFrame(frame);
 }catch(error){
-  state.glReady=false;canvas.dataset.render='fallback';document.body.classList.remove('webgl-ready');
+  state.glReady=false;canvas.dataset.render='fallback';document.body.classList.remove('webgl-ready');document.body.classList.add('webgl-unavailable');
   console.warn('AURA 3D renderer unavailable. Static visual fallback preserved.',error);
 }
