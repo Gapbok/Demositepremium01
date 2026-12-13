@@ -16,7 +16,7 @@ jobs:
           node-version: '22'
       - name: Install Playwright test runner and Chromium
         run: |
-          npm install --no-save @playwright/test@1.58.2
+          npm install --no-save @playwright/test@1.58.2 pngjs@7.0.0
           npx playwright install --with-deps chromium
       - name: Run local server
         run: |
