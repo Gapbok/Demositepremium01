@@ -32,3 +32,20 @@ test('redução de movimento via sistema respeitada',async({page})=>{
  await page.goto('http://127.0.0.1:4173/');
  await expect.poll(()=>page.evaluate(()=>window.__auraDebug().reduced)).toBe(true);
 });
+
+test('renderização 3D ou fallback declarado sem erro JS fatal',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:4173/');
+ await expect(page.locator('#webgl')).toHaveCount(1);
+ const status=await page.evaluate(async()=>{
+   const canvas=document.getElementById('webgl');
+   for(let i=0;i<35;i++){
+     if(canvas.dataset.render==='ready'||canvas.dataset.render==='fallback'||canvas.dataset.render==='context-lost')break;
+     await new Promise(r=>setTimeout(r,400));
+   }
+   return {render:canvas.dataset.render||'not-initialized',webgl:window.__auraDebug?.().webgl||false};
+ });
+ console.log('AURA_RENDER_STATUS',JSON.stringify(status));
+ expect(status.render,'3D must render or publish an explicit static fallback status').not.toBe('not-initialized');
+ expect(errors,'unexpected module/page exception').toEqual([]);
+});
