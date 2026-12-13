@@ -3,7 +3,7 @@ test('desktop: quatro capítulos, navegação e scroll reversível', async ({pag
  await page.goto('http://127.0.0.1:4173/');
  await expect(page.locator('h1')).toContainText('BEYOND');
  await expect(page.locator('section.chapter')).toHaveCount(4);
- await page.locator('a[href="#digital"]').first().click();
+ await page.locator('.rail-dot[href="#digital"]').click();
  await expect(page).toHaveURL(/#digital$/);
  await page.evaluate(()=>window.scrollTo(0,0));
  await expect.poll(()=>page.evaluate(()=>window.__auraDebug().chapter)).toBe(0);
