@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { PNG } from 'pngjs';
 test('desktop: quatro capítulos, navegação e scroll reversível', async ({page})=>{
  await page.goto('http://127.0.0.1:4173/');
  await expect(page.locator('h1')).toContainText('BEYOND');
  await expect(page.locator('section.chapter')).toHaveCount(4);
  await page.locator('.rail-dot[href="#digital"]').click();
  await expect(page).toHaveURL(/#digital$/);
- await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await page.evaluate(()=>{history.replaceState(null,'',location.pathname);window.scrollTo({top:0,behavior:'instant'});});
  await expect.poll(()=>page.evaluate(()=>window.__auraDebug().chapter)).toBe(0);
  await page.screenshot({path:'test-results/desktop.png',fullPage:true});
 });
@@ -234,10 +235,45 @@ test('P0 PREMIUM MOBILE FULL-SCREEN: hero at first fold, significant visible pro
    expect(data.stage.h/size.height,'full viewport height').toBeGreaterThan(.98);
    expect(acceptable(data.model),'object entirely in frame and at least 30% screen height').toBe(true);
    const lastTextBottom=Math.max(0,...data.visibleText.map(x=>x.bottom));
-   expect(data.projected.top,'product cannot cover copy content in first fold').toBeGreaterThan(lastTextBottom-18);
+   expect(data.projected.top,'product cannot cover copy content in first fold').toBeGreaterThan(lastTextBottom+8);
    expect(data.visibleText.length,'chapter title/description visible').toBeGreaterThanOrEqual(2);
    if(i===0)expect(data.projected.bottom-data.projected.top,'hero product visually substantive').toBeGreaterThan(size.height*.32);
    await page.screenshot({path:`test-results/premium-firstfold-${size.width}x${size.height}-c${i+1}.png`,animations:'disabled'});
   }
+ }
+});
+
+test('P0 NEGATIVE CONTROL: rendered 3D MUST actually be visible in screenshots, not just report ready',async({page})=>{
+ test.setTimeout(140000);
+ const countChanged=(first,second)=>{
+   const a=PNG.sync.read(first),b=PNG.sync.read(second);
+   expect(a.width).toBe(b.width);expect(a.height).toBe(b.height);
+   let changed=0;
+   for(let y=Math.floor(a.height*.39);y<a.height-60;y++){
+     for(let x=12;x<a.width-12;x++){
+       const i=(y*a.width+x)*4;
+       const delta=Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2]);
+       if(delta>45)changed++;
+     }
+   }
+   return changed;
+ };
+ const viewports=[{width:390,height:844},{width:360,height:800}];
+ for(const viewport of viewports){
+   await page.setViewportSize(viewport);
+   await page.goto('http://127.0.0.1:4173/');
+   await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render),{timeout:25000}).toBe('ready');
+   for(const section of ['#inicio','#tecnologia','#digital','#materiais']){
+     await page.evaluate(id=>scrollTo({top:document.querySelector(id).offsetTop,behavior:'instant'}),section);
+     await page.waitForTimeout(240);
+     const visible=await page.screenshot({animations:'disabled'});
+     await page.addStyleTag({content:'#webgl{visibility:hidden!important}'});
+     const removed=await page.screenshot({animations:'disabled'});
+     expect(countChanged(removed,removed),'negative control of identical image must detect zero 3D pixels').toBe(0);
+     const real=countChanged(visible,removed);
+     console.log('QA_VISIBLE_3D_PIXELS',JSON.stringify({viewport,section,changedPixels:real}));
+     expect(real,'visible mobile hero model must materially alter final composite pixels').toBeGreaterThan(800);
+     await page.evaluate(()=>{document.querySelectorAll('style').forEach(s=>{if(s.textContent.includes('#webgl{visibility:hidden!important}'))s.remove()})});
+   }
  }
 });
