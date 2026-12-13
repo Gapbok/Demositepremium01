@@ -53,3 +53,33 @@ test('renderização 3D ou fallback declarado sem erro JS fatal',async({page})=>
  await page.screenshot({path:'test-results/3d-realism-desktop.png',fullPage:false});
  expect(errors,'unexpected module/page exception').toEqual([]);
 });
+
+test('REGRESSION: cinematic camera visibly changes across chapters and reverses',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('http://127.0.0.1:4173/');
+ await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render)).toBe('ready');
+ const sample=async(id)=>page.evaluate((chapterId)=>{
+   const element=document.querySelector(chapterId);
+   const y=chapterId==='#inicio'?0:element.offsetTop+Math.min(innerHeight*.12,element.offsetHeight*.12);
+   window.scrollTo({top:y,behavior:'instant'});
+ },id).then(async()=>{await expect.poll(()=>page.evaluate(()=>window.AURA_3D_INFO()?.motion?.scrollY)).toBeGreaterThanOrEqual(0);await page.waitForTimeout(350);return page.evaluate(()=>window.AURA_3D_INFO().motion)});
+ const before=await sample('#inicio');
+ const screenshotBefore=await page.locator('#webgl').screenshot();
+ const facial=await sample('#tecnologia');
+ const screenshotFacial=await page.locator('#webgl').screenshot();
+ const digital=await sample('#digital');
+ const screenshotDigital=await page.locator('#webgl').screenshot();
+ const material=await sample('#materiais');
+ const screenshotMaterial=await page.locator('#webgl').screenshot();
+ console.log('AURA_CINEMATIC_STATES',JSON.stringify({before,facial,digital,material}));
+ expect(Math.abs(facial.camera[2]-before.camera[2]),'facial camera needs meaningful dolly/zoom').toBeGreaterThan(2);
+ expect(Math.abs(facial.target[1]-before.target[1]),'facial sensor must become the focal point').toBeGreaterThan(.6);
+ expect(Math.abs(digital.target[1]-facial.target[1]),'reader needs different focal point').toBeGreaterThan(.8);
+ expect(Math.abs(material.rotation[1]-before.rotation[1]),'material chapter should turn lock to side').toBeGreaterThan(.35);
+ expect(Buffer.compare(screenshotBefore,screenshotFacial),'hero and facial 3D frames must visually differ').not.toBe(0);
+ expect(Buffer.compare(screenshotFacial,screenshotDigital),'facial and fingerprint frames must visually differ').not.toBe(0);
+ expect(Buffer.compare(screenshotDigital,screenshotMaterial),'fingerprint and materials frames must visually differ').not.toBe(0);
+ const reversed=await sample('#inicio');
+ expect(Math.abs(reversed.camera[2]-before.camera[2]),'reversibility: return to hero camera').toBeLessThan(.05);
+ await page.screenshot({path:'test-results/cinematic-reversed.png'});
+});
