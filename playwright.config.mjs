@@ -1,0 +1,1 @@
+export default {testDir:'./tests',timeout:30000,retries:1,use:{browserName:'chromium',headless:true,viewport:{width:1440,height:900}},reporter:'list'};
