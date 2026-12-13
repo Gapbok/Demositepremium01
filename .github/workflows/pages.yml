@@ -66,4 +66,15 @@ jobs:
           grep -q 'function storyStops' /tmp/aura-deployed.js
           test "$(wc -c < /tmp/aura-deployed.js)" -gt 10000
           echo 'DEPLOYED_SCENE_MODULE_VERIFIED'
+      - name: P0 public browser readback — production hero and visible WebGL
+        env:
+          E2E_BASE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: npx playwright test --grep 'P0'
+      - name: Preserve public browser QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aura-pages-production-visual
+          path: test-results/
+          retention-days: 2
 
