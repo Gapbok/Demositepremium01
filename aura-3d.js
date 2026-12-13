@@ -193,10 +193,15 @@ try{
     // Never use a desktop macro camera within a ~300px-high mobile canvas;
     // otherwise the lock is physically clipped by the WebGL viewport at transitions.
     if(mobile){
-      const mobileAngle=lerp(-.32,.58,interval(y,storyStops()[0],storyStops()[3]));
-      camera.position.set(.7,.12,10.5);
-      camera.lookAt(0,0,0);
-      lock.rotation.set(.035,mobileAngle+(state.reduced?0:state.pointer.x*.015),-.025);
+      // Original lock fills a large but safe share of the FULL viewport.
+      // Camera aim is above the object, positioning it in the lower two-thirds
+      // beneath the semantic copy while preserving 3D in every scroll phase.
+      const mobileAngle=lerp(-.45,.70,interval(y,storyStops()[0],storyStops()[3]));
+      const mobileDolly=16.4+.35*Math.sin(Math.PI*interval(y,storyStops()[0],storyStops()[3]));
+      const mobilePan=state.reduced?0:state.pointer.x*.012;
+      camera.position.set(.45,1.70,mobileDolly);
+      camera.lookAt(0,1.70,0);
+      lock.rotation.set(.045,mobileAngle+mobilePan,-.025);
     }else{
       camera.position.set(pos.x,pos.y,pos.z);
       camera.lookAt(pos.tx,pos.ty,pos.tz);
