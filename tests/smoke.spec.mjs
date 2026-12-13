@@ -160,3 +160,46 @@ test('ANDROID REGRESSION: 3D surface size and visibility remain stable throughou
  expect(snapshots.every(x=>x.opacity==='1'&&x.render==='ready'&&x.display!=='none'),'scene must never flash off').toBe(true);
  expect(snapshots.at(-1).frame,'3D must keep rendering').toBeGreaterThan(snapshots[0].frame);
 });
+
+test('MOBILE TOP TIER: no obsolete poster and full lock projected within stable stage across transitions',async({page})=>{
+ test.setTimeout(180000);
+ const dimensions=[{width:390,height:844},{width:360,height:780},{width:768,height:1024}];
+ for(const viewport of dimensions){
+  await page.setViewportSize(viewport);
+  await page.goto('http://127.0.0.1:4173/');
+  await expect(page.locator('.poster')).toHaveCount(0);
+  await expect(page.locator('#sceneLoading')).toContainText('AURA');
+  await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl').dataset.render),{timeout:20000}).toBe('ready');
+  await expect(page.locator('#sceneLoading')).toHaveCSS('opacity','0');
+  const samples=await page.evaluate(()=> {
+    const c=[...document.querySelectorAll('[data-chapter]')],max=document.documentElement.scrollHeight-innerHeight;
+    const values=new Set([0,max]);
+    for(let i=0;i<c.length;i++){
+      const start=c[i].offsetTop,next=c[i+1]?.offsetTop??max;
+      for(const t of [0,.25,.5,.75,1])values.add(Math.min(max,Math.max(0,Math.round(start+(next-start)*t))));
+    }
+    return [...values].sort((a,b)=>a-b);
+  });
+  let firstFrame=0;
+  for(let i=0;i<samples.length;i++){
+   await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),samples[i]);
+   await page.waitForTimeout(140);
+   const report=await page.evaluate(()=>{
+      const info=window.AURA_3D_INFO();return {bounds:info.productBounds,buffer:info.surface,frame:info.renderer.frame,render:document.querySelector('#webgl').dataset.render,loadingOpacity:getComputedStyle(document.querySelector('#sceneLoading')).opacity};
+   });
+   console.log('MOBILE_FRAME_BOUND',JSON.stringify({viewport,position:samples[i],report}));
+   expect(report.render).toBe('ready');
+   const b=report.bounds;
+   for(const [name,value] of Object.entries(b))expect(Number.isFinite(value),name+' should be finite').toBe(true);
+   expect(b.left,'lock left edge clipped').toBeGreaterThan(.015);
+   expect(b.right,'lock right edge clipped').toBeLessThan(.985);
+   expect(b.top,'lock top edge clipped').toBeGreaterThan(.015);
+   expect(b.bottom,'lock bottom edge clipped').toBeLessThan(.985);
+   if(i===0)firstFrame=report.frame;
+   if(i===samples.length-1)expect(report.frame).toBeGreaterThan(firstFrame);
+  }
+  await page.evaluate(()=>window.scrollTo({top:document.querySelector('#digital').offsetTop,behavior:'instant'}));
+  await page.waitForTimeout(280);
+  await page.screenshot({path:`test-results/mobile-full-lock-${viewport.width}x${viewport.height}.png`,animations:'disabled'});
+ }
+});
