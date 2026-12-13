@@ -1,0 +1,33 @@
+name: V01 web smoke QA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright test runner and Chromium
+        run: |
+          npm install --no-save @playwright/test@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Run local server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/aura-http.log 2>&1 &
+          sleep 2
+      - name: Run desktop/mobile/reduced-motion smoke tests
+        run: npx playwright test --config=playwright.config.mjs
+      - name: Upload QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aura-v01-smoke-evidence
+          path: test-results/
+          retention-days: 2
