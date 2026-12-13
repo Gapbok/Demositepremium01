@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { PNG } from 'pngjs';
+const BASE_URL=process.env.E2E_BASE_URL||'http://127.0.0.1:4173/';
 test('desktop: quatro capítulos, navegação e scroll reversível', async ({page})=>{
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto(BASE_URL);
  await expect(page.locator('h1')).toContainText('BEYOND');
  await expect(page.locator('section.chapter')).toHaveCount(4);
  await page.locator('.rail-dot[href="#digital"]').click();
@@ -11,7 +12,7 @@ test('desktop: quatro capítulos, navegação e scroll reversível', async ({pag
  await page.screenshot({path:'test-results/desktop.png',fullPage:true});
 });
 test('simulação não coleta biometria e controle é acessível',async({page})=>{
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto(BASE_URL);
  await page.locator('#fingerBtn').click();
  await expect(page.locator('#fingerBtn')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#sensorStatus')).toContainText('Nenhum dado');
@@ -20,7 +21,7 @@ test('simulação não coleta biometria e controle é acessível',async({page})=
 });
 test('menu mobile funciona com ESC e retorno de foco',async({page})=>{
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto(BASE_URL);
  const menu=page.locator('#menuButton');
  await menu.click();await expect(menu).toHaveAttribute('aria-expanded','true');
  await page.keyboard.press('Escape');
@@ -30,13 +31,13 @@ test('menu mobile funciona com ESC e retorno de foco',async({page})=>{
 });
 test('redução de movimento via sistema respeitada',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto(BASE_URL);
  await expect.poll(()=>page.evaluate(()=>window.__auraDebug().reduced)).toBe(true);
 });
 
 test('renderização 3D ou fallback declarado sem erro JS fatal',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto(BASE_URL);
  await expect(page.locator('#webgl')).toHaveCount(1);
  const status=await page.evaluate(async()=>{
    const canvas=document.getElementById('webgl');
@@ -58,7 +59,7 @@ test('renderização 3D ou fallback declarado sem erro JS fatal',async({page})=>
 test('REGRESSION: cinematic camera visibly changes across chapters and reverses',async({page})=>{
  test.setTimeout(120000);
  await page.setViewportSize({width:1440,height:900});
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto(BASE_URL);
  await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render)).toBe('ready');
  const sample=async(id)=>page.evaluate((chapterId)=>{
    const element=document.querySelector(chapterId);
@@ -92,7 +93,7 @@ test('VISUAL GATE: safe-zone text never intersects rendered product viewport acr
  const chapters=['#inicio','#tecnologia','#digital','#materiais'];
  for(const viewport of viewports){
   await page.setViewportSize(viewport);
-  await page.goto('http://127.0.0.1:4173/');
+  await page.goto(BASE_URL);
   await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render),{timeout:20000}).toBe('ready');
   for(let i=0;i<chapters.length;i++){
    await page.evaluate(id=>{
@@ -143,7 +144,7 @@ test('VISUAL GATE: safe-zone text never intersects rendered product viewport acr
 test('ANDROID REGRESSION: 3D surface size and visibility remain stable throughout mobile scrolling',async({page})=>{
  test.setTimeout(120000);
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto(BASE_URL);
  await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render),{timeout:20000}).toBe('ready');
  const snapshots=[];
  for(const y of [0,120,240,400,620,900,1210,1600,1900,2300,2600,3000,3700,4200,3700,3000,1900,600,0]){
@@ -167,7 +168,7 @@ test('MOBILE TOP TIER: no obsolete poster and full lock projected within stable 
  const dimensions=[{width:390,height:844},{width:360,height:780},{width:768,height:1024}];
  for(const viewport of dimensions){
   await page.setViewportSize(viewport);
-  await page.goto('http://127.0.0.1:4173/');
+  await page.goto(BASE_URL);
   await expect(page.locator('.poster')).toHaveCount(0);
   await expect(page.locator('#sceneLoading')).toContainText('AURA');
   await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl').dataset.render),{timeout:20000}).toBe('ready');
@@ -215,7 +216,7 @@ test('P0 PREMIUM MOBILE FULL-SCREEN: hero at first fold, significant visible pro
  const chapters=['#inicio','#tecnologia','#digital','#materiais'];
  for(const size of sizes){
   await page.setViewportSize(size);
-  await page.goto('http://127.0.0.1:4173/');
+  await page.goto(BASE_URL);
   await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render),{timeout:25000}).toBe('ready');
   for(let i=0;i<chapters.length;i++){
    await page.evaluate(id=>scrollTo({top:document.querySelector(id).offsetTop,behavior:'instant'}),chapters[i]);
@@ -261,7 +262,7 @@ test('P0 NEGATIVE CONTROL: rendered 3D MUST actually be visible in screenshots, 
  const viewports=[{width:390,height:844},{width:360,height:800}];
  for(const viewport of viewports){
    await page.setViewportSize(viewport);
-   await page.goto('http://127.0.0.1:4173/');
+   await page.goto(BASE_URL);
    await expect.poll(()=>page.evaluate(()=>document.querySelector('#webgl')?.dataset.render),{timeout:25000}).toBe('ready');
    for(const section of ['#inicio','#tecnologia','#digital','#materiais']){
      await page.evaluate(id=>scrollTo({top:document.querySelector(id).offsetTop,behavior:'instant'}),section);
