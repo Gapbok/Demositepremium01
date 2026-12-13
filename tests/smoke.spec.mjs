@@ -46,6 +46,10 @@ test('renderização 3D ou fallback declarado sem erro JS fatal',async({page})=>
    return {render:canvas.dataset.render||'not-initialized',webgl:window.__auraDebug?.().webgl||false};
  });
  console.log('AURA_RENDER_STATUS',JSON.stringify(status));
- expect(status.render,'3D must render or publish an explicit static fallback status').not.toBe('not-initialized');
+ expect(status.render,'Live original 3D model must render on QA GPU-enabled browser').toBe('ready');
+ const info=await page.evaluate(()=>window.AURA_3D_INFO?.());
+ console.log('AURA_GEOMETRY',JSON.stringify(info));
+ expect(info.renderer.triangles,'product should contain visible 3D geometry').toBeGreaterThan(300);
+ await page.screenshot({path:'test-results/3d-realism-desktop.png',fullPage:false});
  expect(errors,'unexpected module/page exception').toEqual([]);
 });
