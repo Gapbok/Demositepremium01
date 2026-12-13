@@ -32,3 +32,16 @@ jobs:
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify production actually serves the cinematic 3D module
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          root="${PAGE_URL%/}/"
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 2 "${root}index.html" -o /tmp/aura-deployed.html
+          grep -q 'src="./aura-3d.js"' /tmp/aura-deployed.html
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 2 "${root}aura-3d.js" -o /tmp/aura-deployed.js
+          grep -q 'function storyStops' /tmp/aura-deployed.js
+          test "$(wc -c < /tmp/aura-deployed.js)" -gt 10000
+          echo 'DEPLOYED_SCENE_MODULE_VERIFIED'
+
